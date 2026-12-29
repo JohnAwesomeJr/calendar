@@ -15,12 +15,14 @@ $html = <<<"HTML"
         <input type="checkbox" id="hide-weekends" checked>
         Hide weekends
     </label>
+    <span id="empty-day-count">Empty days: &mdash;</span>
     <form method="post" action="/logout.php" style="margin-left:auto;pointer-events:auto;">
         <input type="hidden" name="csrf" value="%s">
         <button type="submit" style="pointer-events:auto;">Sign out</button>
     </form>
 </div>
 <script src="/weekend-toggle.js" defer></script>
+<script src="/empty-day-count.js" defer></script>
 HTML;
 return sprintf($html, escapeHtml(csrfToken()), escapeHtml(csrfToken()));
 }

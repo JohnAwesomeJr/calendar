@@ -41,6 +41,10 @@ The header's **Hide weekends** toggle is on by default in both the monthly and
 yearly views. Turn it off to show Saturday and Sunday again. The preference is
 remembered in this browser. Hiding weekends does not delete their colors or notes.
 
+The header shows the number of visible empty days: uncolored days in the yearly
+view, or days without notes in the monthly view. The count updates as you edit
+and excludes weekends when they are hidden.
+
 On the dashboard, color-key labels and date colors autosave after a short pause.
 The sidebar shows the save status. **Save Changes** remains available to save
 immediately or retry a failed save.
