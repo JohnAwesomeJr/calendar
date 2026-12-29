@@ -30,6 +30,32 @@ body {
     flex-direction: row;
     justify-content: start;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.weekend-toggle,
+.weekend-toggle input {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.weekend-toggle {
+    white-space: nowrap;
+}
+
+/* Both grids include seven headers followed by complete Sunday-first weeks. */
+:root:not(.show-weekends) .month-body > :nth-child(7n + 1),
+:root:not(.show-weekends) .month-body > :nth-child(7n),
+:root:not(.show-weekends) .day-container > :nth-child(7n + 1),
+:root:not(.show-weekends) .day-container > :nth-child(7n) {
+    display: none;
+}
+
+:root:not(.show-weekends) .month-day,
+:root:not(.show-weekends) .month-day-header,
+:root:not(.show-weekends) .day-container > .square {
+    width: calc(100% / 5);
 }
 
 .main-container {

@@ -1,88 +1,68 @@
 <?php
-// Check if the jsonData field is set in the POST request
-if (isset($_POST['jsonData']) && isset($_POST['yearData'])) {
-    // Get the JSON data from the POST request
-    $jsonData = $_POST['jsonData'];
-    $colorKeyData = $_POST['colorKeyData'];
-    // Get the year from the form input
-    $year = $_POST['yearData'];
-
-    // Decode the JSON data into a PHP array
-    $data = json_decode($jsonData, true);
-
-    // Check if the JSON data was successfully decoded
-    if ($data !== null) {
-        require_once "database-connect.php";
-
-        // Delete all rows for the specified year
-        $deleteQuery = "DELETE FROM `myDb`.`days` WHERE YEAR(date) = ?";
-        $stmt = $connection->prepare($deleteQuery);
-        $stmt->bind_param("s", $year);
-
-        if ($stmt->execute() === TRUE) {
-        } else {
-            echo "Error deleting rows for the year $year<br>";
-        }
-
-        // Loop through the JSON data and insert new data into the database
-        foreach ($data as $item) {
-            $date = $item['date'];
-            $backgroundColor = $item['backgroundColor'];
-            $textColor = $item['textColor'];
-
-            $insertQuery = "INSERT INTO `myDb`.`days` (date, color, `text-color`) VALUES (?, ?, ?)";
-            $stmt = $connection->prepare($insertQuery);
-            $stmt->bind_param("sss", $date, $backgroundColor, $textColor);
-
-            if ($stmt->execute() === TRUE) {
-            } else {
-                echo "Error inserting new row for date: $date<br>";
-            }
-        }
-
-        $colorKeyDataDecode = json_decode($colorKeyData, true);
-        array_shift($colorKeyDataDecode);
-        $newItem = array(
-            array(
-                'id' => '0',
-                // Change '0' to the desired ID for the reset item
-                'background_color' => 'reset',
-                // Reset background color
-                'text_color' => 'reset',
-                // Reset text color
-                'text_value' => 'reset' // Reset text value
-            )
-        );
-        $mergedArray = array_merge($newItem, $colorKeyDataDecode);
-
-        // Drop all rows from the "colors" table
-        $connection->query("DELETE FROM colors");
-
-        // Insert data from the JSON array
-        foreach ($mergedArray as $item) {
-            $id = $item['id'];
-            $color = $item['background_color'];
-            $text = $item['text_value'];
-            $textColor = $item['text_color'];
-
-            // Perform the INSERT operation
-            $insertQuery = "INSERT INTO myDb.colors ( color, text, `text-color`) VALUES (?, ?, ?)";
-            $stmt = $connection->prepare($insertQuery);
-            $stmt->bind_param("sss", $color, $text, $textColor);
-
-            if ($stmt->execute() === false) {
-                echo "Error inserting data: ";
-            }
-        }
-
-        // Close the database connection
-        $connection->close();
-        header('Location: /?year=' . $_POST["yearData"]);
-    } else {
-        // Handle JSON decoding error
-        echo 'Failed to decode JSON data.';
-    }
-} else {
-    // Handle case where jsonData or yearData is not set in the POST request
-    echo 'No JSON data or year data received.';
+require_once 'auth.php';
+$userId = requireLogin();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    requestError(405, 'Method not allowed.');
 }
+checkCsrf($_POST['csrf'] ?? null);
+$year = filter_var($_POST['yearData'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]);
+$data = json_decode($_POST['jsonData'] ?? '', true);
+$colors = json_decode($_POST['colorKeyData'] ?? '', true);
+if ($year === false || $year === null || !is_array($data) || !is_array($colors)) {
+    requestError(400, 'Invalid calendar data.');
+}
+
+function validColor($color)
+{
+    return is_string($color) && strlen($color) <= 45 &&
+        ($color === '' || preg_match('/\A(?:#[a-f0-9]{3,8}|[a-z]+|(?:rgb|rgba|hsl|hsla)\([0-9.,%\s]+\))\z/i', $color));
+}
+
+foreach ($data as $item) {
+    if (!is_array($item) || !isset($item['date']) || !is_string($item['date']) ||
+        !preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $item['date'], $parts) ||
+        (int) $parts[1] !== $year || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) ||
+        !validColor($item['backgroundColor'] ?? null) || !validColor($item['textColor'] ?? null)) {
+        requestError(400, 'Invalid calendar day.');
+    }
+}
+foreach ($colors as $item) {
+    if (!is_array($item) || !validColor($item['background_color'] ?? null) ||
+        !validColor($item['text_color'] ?? null) || !isset($item['text_value']) ||
+        !is_string($item['text_value']) || mb_strlen($item['text_value'], 'UTF-8') > 45) {
+        requestError(400, 'Invalid color key.');
+    }
+}
+array_shift($colors);
+array_unshift($colors, ['background_color' => 'reset', 'text_color' => 'reset', 'text_value' => 'reset']);
+
+require_once 'database-connect.php';
+try {
+    $connection->begin_transaction();
+    $stmt = $connection->prepare('DELETE FROM days WHERE user_id = ? AND YEAR(date) = ?');
+    $stmt->bind_param('ii', $userId, $year);
+    $stmt->execute();
+    $stmt = $connection->prepare('INSERT INTO days (user_id, date, color, `text-color`) VALUES (?, ?, ?, ?)');
+    foreach ($data as $item) {
+        $stmt->bind_param('isss', $userId, $item['date'], $item['backgroundColor'], $item['textColor']);
+        $stmt->execute();
+    }
+    $stmt = $connection->prepare('DELETE FROM colors WHERE user_id = ?');
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $stmt = $connection->prepare('INSERT INTO colors (user_id, color, text, `text-color`) VALUES (?, ?, ?, ?)');
+    foreach ($colors as $item) {
+        $stmt->bind_param('isss', $userId, $item['background_color'], $item['text_value'], $item['text_color']);
+        $stmt->execute();
+    }
+    $connection->commit();
+} catch (mysqli_sql_exception $e) {
+    $connection->rollback();
+    error_log($e->getMessage());
+    requestError(500, 'Unable to save the calendar.');
+}
+if (wantsJsonResponse()) {
+    header('Content-Type: application/json');
+    exit(json_encode(['ok' => true]));
+}
+header('Location: /?year=' . $year);

@@ -17,8 +17,8 @@ function makeFooter() {
 
     echo '<div class="month-tabs-menu">';
     // Add the "Dashboard" link
-    $baseUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-    echo '<a class="month-tabs-tab dashboard-tab" href="' . $baseUrl . '">Dashboard</a>';
+    $baseUrl = '';
+    echo '<a class="month-tabs-tab dashboard-tab" href="/">Dashboard</a>';
     foreach ($monthsArray as $month) {
         // Build the URL for each month
         $monthNumber = array_search($month, $monthsArray) + 1;

@@ -1,45 +1,49 @@
 <?php
-// Read the JSON data from the request body
-$json_data = file_get_contents('php://input');
-
-// Specify the path to the file where you want to save the data.
-$file_path = "fake.txt";
-$json = json_decode($json_data, true);
-$jsonInput = $json['input'];
-$finishedArray = json_decode($jsonInput, true);
-$date = $finishedArray[0]['date'];
-$finalOutput = "";
-
-require_once "../database-connect.php";
-
-// Use prepared statement for deleting rows
-$deleteQuery = "DELETE FROM `myDb`.`day-notes` WHERE DATE(date) = ?";
-$stmt = $connection->prepare($deleteQuery);
-$stmt->bind_param("s", $date);
-
-if ($stmt->execute() === TRUE) {
-} else {
-    echo "Error deleting rows for the date: $date<br>";
+require_once '../auth.php';
+$userId = requireLogin();
+header('Content-Type: application/json');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    exit(json_encode(['error' => 'Method not allowed.']));
 }
-
-foreach ($finishedArray as $note) {
-    if (!empty($note['note'])) { // Check if the 'note' field is not empty
-        // Use prepared statement for inserting rows
-        $insertQuery = "INSERT INTO `myDb`.`day-notes` (date, text) VALUES (?, ?)";
-        $stmt = $connection->prepare($insertQuery);
-        $stmt->bind_param("ss", $date, $note['note']);
-
-        if ($stmt->execute() === TRUE) {
-            // Successfully inserted the row
-        } else {
-            echo "Error inserting new row for date: $date<br>";
-        }
+checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+$request = json_decode(file_get_contents('php://input'), true);
+$notes = json_decode($request['input'] ?? '', true);
+if (!is_array($notes) || count($notes) === 0 || count($notes) > 100) {
+    http_response_code(400);
+    exit(json_encode(['error' => 'Invalid notes.']));
+}
+$date = $notes[0]['date'] ?? '';
+if (!is_string($date) || !preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $date, $parts) ||
+    !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+    http_response_code(400);
+    exit(json_encode(['error' => 'Invalid date.']));
+}
+foreach ($notes as $note) {
+    if (!is_array($note) || ($note['date'] ?? null) !== $date || !isset($note['note']) ||
+        !is_string($note['note']) || mb_strlen($note['note'], 'UTF-8') > 255) {
+        http_response_code(400);
+        exit(json_encode(['error' => 'Invalid note.']));
     }
 }
-
-// Save the JSON data to the file
-file_put_contents($file_path, $finalOutput);
-
-// Output the received data to the PHP error log
-error_log($json_data);
-?>
+require_once '../database-connect.php';
+try {
+    $connection->begin_transaction();
+    $stmt = $connection->prepare('DELETE FROM `day-notes` WHERE user_id = ? AND date = ?');
+    $stmt->bind_param('is', $userId, $date);
+    $stmt->execute();
+    $stmt = $connection->prepare('INSERT INTO `day-notes` (user_id, date, text) VALUES (?, ?, ?)');
+    foreach ($notes as $note) {
+        if ($note['note'] !== '') {
+            $stmt->bind_param('iss', $userId, $date, $note['note']);
+            $stmt->execute();
+        }
+    }
+    $connection->commit();
+} catch (mysqli_sql_exception $e) {
+    $connection->rollback();
+    error_log($e->getMessage());
+    http_response_code(500);
+    exit(json_encode(['error' => 'Unable to save notes.']));
+}
+echo json_encode(['ok' => true]);

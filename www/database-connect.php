@@ -1,11 +1,12 @@
 <?php
-$hostname = "calender_db";
-$username = "user";
-$password = "test";
-$database = "myDb";
+$dbHostname = "calender_db";
+$dbUsername = "user";
+$dbPassword = getenv('DB_PASSWORD') ?: 'test';
+$dbDatabase = getenv('DB_DATABASE') ?: 'myDb';
 
 // Create a database connection
-$connection = new mysqli($hostname, $username, $password, $database);
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$connection = new mysqli($dbHostname, $dbUsername, $dbPassword, $dbDatabase);
 
 // Check if the connection was successful
 if ($connection->connect_error) {

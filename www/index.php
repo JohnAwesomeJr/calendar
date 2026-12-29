@@ -1,4 +1,6 @@
 <?php
+require_once 'auth.php';
+$userId = requireLogin();
 require_once('menus/footer.php');
 require_once('menus/header.php');
 require_once "database-connect.php";
@@ -25,7 +27,7 @@ function generateColorKeysFromArray($dataArray)
 
     return $html;
 }
-function generateCalendar2WithBuffer($year = 2018, $data)
+function generateCalendar2WithBuffer($year, $data)
 {
     $monthsArray = [
         'January', 'February', 'March', 'April', 'May', 'June',
@@ -105,7 +107,7 @@ function generateCalendar2WithBuffer($year = 2018, $data)
                 $dayClass = $isWeekend ? 'month-day-weekend' : '';
         
                 // Add the day square with style and class
-                $calendar .= '<div class="month-day ' . $dayClass . '" data-day-id="' . "$year-$monthNumber-$twoDigitDay" . '" style="' . $dayStyle . '">';
+                $calendar .= '<div class="month-day ' . $dayClass . '" data-day-id="' . "$year-$monthNumber-$twoDigitDay" . '" style="' . escapeHtml($dayStyle) . '">';
         
                 // Add a transparent yellow div on top if it's today's date
                 if ($isToday) {
@@ -125,19 +127,27 @@ function generateCalendar2WithBuffer($year = 2018, $data)
     return $calendar;
 }
 
-$year = '';
-if ($_GET['year']) {
-    $year = $_GET['year'];
-} else {
+if (!isset($_GET['year'])) {
     $year = date("Y");
     header("Location: ?year=$year");
+    exit;
+}
+$year = filter_var($_GET['year'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]);
+if ($year === false) {
+    http_response_code(400);
+    exit('Invalid year.');
 }
 
-$sql = " SELECT * FROM `myDb`.`days` WHERE YEAR(date) = '$year'; ";
-$result = $connection->query($sql);
+$sql = "SELECT * FROM `days` WHERE YEAR(date) = ? AND user_id = ?";
+$stmt = $connection->prepare($sql);
+$stmt->bind_param('ii', $year, $userId);
+$stmt->execute();
+$result = $stmt->get_result();
 $data = $result->fetch_all(MYSQLI_ASSOC);
-$sql = " SELECT * FROM `myDb`.`colors`;";
-$result = $connection->query($sql);
+$stmt = $connection->prepare("SELECT * FROM `colors` WHERE user_id = ? ORDER BY id");
+$stmt->bind_param('i', $userId);
+$stmt->execute();
+$result = $stmt->get_result();
 $colors = $result->fetch_all(MYSQLI_ASSOC);
 $connection->close();
 ?>
@@ -159,6 +169,7 @@ $connection->close();
 
 <body>
     <form id="dataForm" method="POST" action="update-cal.php">
+        <input type="hidden" name="csrf" value="<?= escapeHtml(csrfToken()); ?>">
         <textarea name="jsonData" id="jsonDataInput" style="display:none;"></textarea>
         <textarea name="colorKeyData" id="colorKeyData" style="display:none;"></textarea>
         <input type="text" name="yearData" id="yearData" value="<?= $year; ?>" style="display:none;">
@@ -183,8 +194,9 @@ $connection->close();
                         justify-content: center;
                         align-items: center; 
                         padding:20px;">
-                <button id="extractDataButton">Save Changes</button>
+                <button id="extractDataButton" type="button">Save Changes</button>
             </div>
+            <p id="save-status" role="status" aria-live="polite" style="padding:0 20px 20px;">Changes save automatically.</p>
         </div>
     </div>
     <?php

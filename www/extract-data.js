@@ -64,12 +64,70 @@ function extractColorKeysInfo() {
 }
 
 
-// Add a click event listener to the button
-document.getElementById('extractDataButton').addEventListener('click', function () {
-    extractData();
-    document.getElementById('colorKeyData').value = extractColorKeysInfo();
-    const submitButton = document.getElementById("submit");
-    // Programmatically click the button
-    submitButton.click();
-    // Form will be submitted when the button is clicked
+const calendarForm = document.getElementById('dataForm');
+const saveStatus = document.getElementById('save-status');
+let saveTimer;
+let saving = false;
+let revision = 0;
+let savedRevision = 0;
+
+function scheduleSave() {
+    revision++;
+    saveStatus.textContent = 'Unsaved changes...';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveCalendar, 500);
+}
+
+async function saveCalendar() {
+    clearTimeout(saveTimer);
+    if (saving) {
+        return;
+    }
+    saving = true;
+    const savingRevision = revision;
+    saveStatus.textContent = 'Saving...';
+    try {
+        extractData();
+        document.getElementById('colorKeyData').value = extractColorKeysInfo();
+        const response = await fetch(calendarForm.action, {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+            body: new FormData(calendarForm),
+            redirect: 'error'
+        });
+        const result = await response.json();
+        if (!response.ok || result.ok !== true) {
+            throw new Error(result.error || 'The server did not confirm the save.');
+        }
+        savedRevision = savingRevision;
+        if (revision === savingRevision) {
+            saveStatus.textContent = 'Saved.';
+        }
+    } catch (error) {
+        console.error('Calendar save failed:', error);
+        saveStatus.textContent = 'Not saved. ' + error.message + ' Use Save Changes to retry.';
+    } finally {
+        saving = false;
+        if (revision > savingRevision) {
+            saveCalendar();
+        }
+    }
+}
+
+document.querySelector('.color-selector-menu').addEventListener('input', event => {
+    if (event.target.matches('.color-key-text')) {
+        scheduleSave();
+    }
+});
+document.addEventListener('calendar-change', scheduleSave);
+document.getElementById('extractDataButton').addEventListener('click', saveCalendar);
+calendarForm.addEventListener('submit', event => {
+    event.preventDefault();
+    saveCalendar();
+});
+window.addEventListener('beforeunload', event => {
+    if (revision !== savedRevision || saving) {
+        event.preventDefault();
+        event.returnValue = '';
+    }
 });

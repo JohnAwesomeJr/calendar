@@ -1,8 +1,63 @@
+# Calendar setup
 
-# Instalation
-1. navagate to root directory
-1. run with docker ```docker-compose up -d```
-1. find out mysql container id ```docker ps```
-1. enter into the mysql docker container ```docker exec -it <CONTAINER ID> bash```
-1. migrate the database ```mysql -u root -ptest mydb < /host-machine/dump.sql```
-1. exit out of of the container ```exit```
+1. Run `docker compose up -d --build`.
+2. For a new, empty database only, import the initial data:
+   `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" mydb < /host-machine/dump.sql'`
+3. Before upgrading an existing installation, back up its database. Apply the
+   account migration **once**, after the initial data has been imported:
+   `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" mydb' < auth-migration.sql`
+4. Open http://localhost:8080/ and create the first account. It claims the
+   existing calendar data; subsequent accounts get their own calendars.
+   Create this account before exposing the app to anyone else.
+
+The initial dump drops and replaces calendar tables. Never import it over an
+existing calendar. The migration adds ownership columns without deleting data;
+do not rerun it or import the old dump after applying it.
+
+## Usernames
+
+Usernames can be 3-254 characters long and contain letters, numbers,
+underscores, `@`, `.`, `+`, and `-`, so an email address can be used as a
+username. Usernames remain case-insensitive; using an email address does not
+verify email ownership.
+
+If the account migration was already applied with the old 40-character limit,
+expand the existing column without rerunning the migration:
+
+`docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" mydb -e "ALTER TABLE users MODIFY username VARCHAR(254) NOT NULL;"'`
+
+## Calendar views
+
+The header's **Hide weekends** toggle is on by default in both the monthly and
+yearly views. Turn it off to show Saturday and Sunday again. The preference is
+remembered in this browser. Hiding weekends does not delete their colors or notes.
+
+On the dashboard, color-key labels and date colors autosave after a short pause.
+The sidebar shows the save status. **Save Changes** remains available to save
+immediately or retry a failed save.
+
+## Internet deployment
+
+The default configuration is for local development only. Before exposing the
+app to the internet:
+
+- Put an HTTPS reverse proxy in front of the web service. The default port is
+  bound to `127.0.0.1:8080` for a proxy on the same host. A proxy in a separate
+  container needs an appropriately restricted shared Docker network instead.
+- Set `APP_SECURE_COOKIES=1` in the Compose environment and recreate the web
+  service. Cookies require HTTPS with this setting.
+- Configure the proxy to rate-limit requests to `/login.php`, including account
+  creation, and restrict request body sizes. The application also temporarily
+  locks individual accounts after repeated failed logins.
+- Replace the development MySQL passwords with strong, unique secrets and
+  supply `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD` through a protected
+  environment file or secret manager. For an existing database, change the
+  actual MySQL user passwords as well; changing Compose variables alone does
+  not update an initialized database. MySQL is not published to the host.
+- Keep PHP, MySQL, Docker, and the proxy updated. This application does not
+  currently provide email verification, password recovery, or multi-factor
+  authentication.
+
+For example, define an Nginx `limit_req_zone` in the `http` block and apply it
+to the `/login.php` location; proxy both that location and `/` to the web
+service. Obtain and maintain a trusted TLS certificate before allowing traffic.

@@ -6,7 +6,6 @@ function postData(inputId, endpoint) {
         console.error(`Input element with ID '${inputId}' not found.`);
         return;
     }
-
     // Get the value from the input element
     const inputValue = inputElement.value;
 
@@ -19,7 +18,8 @@ function postData(inputId, endpoint) {
     fetch(endpoint, {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
         },
         body: JSON.stringify(data)
     })
@@ -35,7 +35,6 @@ function postData(inputId, endpoint) {
         })
         .catch(error => {
             console.error('Error:', error);
+            alert('Could not save your notes. Check your connection and sign in again if your session has expired.');
         });
 }
-
-postData('saveSquare', '/month/uploadToServer.php');

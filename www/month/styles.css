@@ -1,6 +1,7 @@
 .day-container {
     width: 100%;
-    /* max-width: 900px; */
+    max-width: 900px;
+    margin: 0 auto;
     height: 100%;
     /* border: solid red 2px; */
 
@@ -21,6 +22,7 @@
 
 .square {
     position: relative;
+    background-color: #fff;
     /* border-bottom: solid black 1px; */
     /* border-right: solid black 1px; */
     pointer-events: auto;
@@ -28,7 +30,6 @@
     /* border: solid orange 2px; */
     width: calc(100% / 7);
     height: calc(100% / 7);
-    box-shadow: inset 9px 9px 20px 0px #00000017;
     border:solid 1px rgb(236, 236, 236);
     
 
@@ -36,26 +37,13 @@
 
 
 .weekend {
-    background: rgb(145, 179, 192);
-}
-.datepassed.weekend{
-    background: rgb(99, 122, 131);
-}
-.weekend:hover{
-    background: rgb(255, 255, 255);
+    background-color: #f7f7f7;
 }
 .datepassed.weekend>.note-holder>input{
     border: dotted 1px rgb(65, 79, 83);
 }
 .weekend>.note-holder>input {
     border: dotted 1px rgb(97, 114, 121);
-}
-
-.datepassed {
-    background: rgb(211, 211, 211);
-    transition: background 0.3s;
-    /* border-bottom: solid rgb(218, 216, 216) 1px; */
-    /* border-right: solid rgb(218, 216, 216) 1px; */
 }
 
 /* START Date has passed and it is the weekend */
@@ -65,13 +53,9 @@
 /* END Date has passed and it is the weekend */
 
 
-.datepassed:hover {
-    background: rgb(255, 255, 255);
-}
-
 .dateSquare {
     position: absolute;
-    background: white;
+    background-color: inherit;
     top: 0px;
     left: 0px;
     /* border: solid black 1px; */
@@ -106,7 +90,7 @@
 }
 
 .datepassed>.note-holder>input {
-    color: rgb(191, 191, 191);
+    color: rgb(85, 85, 85);
     border-bottom: dotted rgb(195, 195, 195) 1px;
 }
 
@@ -123,7 +107,7 @@
 }
 
 .buffer-day {
-    background: rgb(78, 78, 78);
+    background-color: #eaeaea;
 }
 
 .title-day {

@@ -1,11 +1,15 @@
 <?php
+require_once '../auth.php';
+$userId = requireLogin();
 require_once('../menus/footer.php');
 require_once('../menus/header.php');
-function getAllNotes($year)
+function getAllNotes($year, $userId)
 {
     require_once "../database-connect.php";
-    $sql = " SELECT * FROM `myDb`.`day-notes` WHERE YEAR(CAST(date AS DATE)) = $year;";
-    $result = $connection->query($sql);
+    $stmt = $connection->prepare("SELECT * FROM `day-notes` WHERE YEAR(CAST(date AS DATE)) = ? AND user_id = ?");
+    $stmt->bind_param('ii', $year, $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
     $notes = $result->fetch_all(MYSQLI_ASSOC);
     $connection->close();
     return $notes;
@@ -138,7 +142,7 @@ function buildCalendar($dataArray)
                 echo '<input class="note" value="">';
             } else {
                 foreach ($square['data'] as $note) {
-                    echo '<input class="note" value="' . $note['text'] . '">';
+                    echo '<input class="note" value="' . escapeHtml($note['text']) . '">';
                 }
                 echo '<input class="note input" value="">';
             }
@@ -153,23 +157,14 @@ function buildCalendar($dataArray)
 }
 
 
-$year = '';
-if ($_GET['year']) {
-    $year = $_GET['year'];
-} else {
-    $year = date("Y");
-    header("Location: ?year=$year");
-}
-$month = '';
-if ($_GET['month']) {
-    $month = $_GET['month'];
-} else {
-    $month = date("n");
-    $currentURL = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
-    header("Location: $currentURL&month=$month");
+$year = filter_var($_GET['year'] ?? date('Y'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]);
+$month = filter_var($_GET['month'] ?? date('n'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 12]]);
+if ($year === false || $month === false) {
+    http_response_code(400);
+    exit('Invalid date.');
 }
 $fullMonthName = date("F", strtotime("2023-$month-01"));
-$calendar = createNewArray(getAllNotes($year), addTitlesToMonth($year, $month));
+$calendar = createNewArray(getAllNotes($year, $userId), addTitlesToMonth($year, $month));
 ?>
 
 
@@ -182,6 +177,7 @@ $calendar = createNewArray(getAllNotes($year), addTitlesToMonth($year, $month));
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= escapeHtml(csrfToken()); ?>">
     <title>
         <?php echo $fullMonthName . ' ' . $year ?> War Map
     </title>

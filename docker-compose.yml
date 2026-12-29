@@ -2,33 +2,27 @@ version: "2"
 services:
     calender_server:
         build: .
+        environment:
+            APP_SECURE_COOKIES: ${APP_SECURE_COOKIES:-0}
+            DB_PASSWORD: ${MYSQL_PASSWORD:-test}
         ports: 
-            - "87:80"
+            - "127.0.0.1:8080:80"
         volumes:
             - ./www:/var/www/html/
         links:
             - calender_db
-        networks:
-            - proxy_my-network
     calender_db:
         build:
             context: .
             dockerfile: Dockerfile-mysql
-        ports: 
-            - "33067:3306"
         environment:
             MYSQL_DATABASE: myDb
             MYSQL_USER: user
-            MYSQL_PASSWORD: test
-            MYSQL_ROOT_PASSWORD: test
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD:-test}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-test}
         volumes:
             - ./dump:/host-machine
             - ./persistent:/var/lib/mysql
-        networks:
-            - proxy_my-network
-networks:
-  proxy_my-network:
-    external: true
 volumes:
     persistent:
 

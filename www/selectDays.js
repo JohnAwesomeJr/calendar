@@ -15,7 +15,7 @@ divs.forEach((div, index) => {
             const maxIndex = Math.max(lastClickedIndex, index);
 
             divs.forEach((d, i) => {
-                if (i >= minIndex && i <= maxIndex) {
+                if (i >= minIndex && i <= maxIndex && d.getClientRects().length > 0) {
                     d.classList.add('selected');
                     // Add data-day-id to the selectedDataIds array
                     const id = d.getAttribute('data-day-id');
@@ -95,6 +95,9 @@ function applyStylesToSelectedDays(styles) {
             day.style.color = styles.color;
         }
     });
+    if (selectedDays.length > 0) {
+        document.dispatchEvent(new Event('calendar-change'));
+    }
 }
 
 document.addEventListener('DOMContentLoaded', function () {
