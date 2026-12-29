@@ -36,6 +36,18 @@ function requireLogin()
     return (int) $_SESSION['user_id'];
 }
 
+function preferredYear($connection, $userId)
+{
+    $stmt = $connection->prepare('SELECT preferred_year FROM users WHERE id = ?');
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $user = $stmt->get_result()->fetch_assoc();
+    if (!$user) {
+        requestError(401, 'Your session has expired. Please sign in again.');
+    }
+    return $user['preferred_year'] === null ? (int) date('Y') : (int) $user['preferred_year'];
+}
+
 function wantsJsonResponse()
 {
     return strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false;

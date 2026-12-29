@@ -3,7 +3,8 @@ CREATE TABLE users (
     username VARCHAR(254) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     failed_attempts INT NOT NULL DEFAULT 0,
-    locked_until DATETIME DEFAULT NULL
+    locked_until DATETIME DEFAULT NULL,
+    preferred_year SMALLINT UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE account_setup (

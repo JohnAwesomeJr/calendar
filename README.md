@@ -14,6 +14,11 @@ The initial dump drops and replaces calendar tables. Never import it over an
 existing calendar. The migration adds ownership columns without deleting data;
 do not rerun it or import the old dump after applying it.
 
+For an existing installation that already has the account migration, back up
+the database and apply the year preference migration once:
+
+`docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < year-preference-migration.sql`
+
 ## Usernames
 
 Usernames can be 3-254 characters long and contain letters, numbers,
@@ -27,6 +32,10 @@ expand the existing column without rerunning the migration:
 `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "ALTER TABLE users MODIFY username VARCHAR(254) NOT NULL;"'`
 
 ## Calendar views
+
+Use the header's **Year** field and **Go** button to change the year. The
+selection is saved to your account and follows you across devices. A new
+account defaults to the current year until a year is selected.
 
 The header's **Hide weekends** toggle is on by default in both the monthly and
 yearly views. Turn it off to show Saturday and Sunday again. The preference is

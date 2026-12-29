@@ -44,6 +44,24 @@ body {
     white-space: nowrap;
 }
 
+.year-picker,
+.year-picker label,
+.year-picker input,
+.year-picker button {
+    pointer-events: auto;
+}
+
+.year-picker {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.year-picker input[type="number"] {
+    width: 5.5em;
+    user-select: text;
+}
+
 /* Both grids include seven headers followed by complete Sunday-first weeks. */
 :root:not(.show-weekends) .month-body > :nth-child(7n + 1),
 :root:not(.show-weekends) .month-body > :nth-child(7n),

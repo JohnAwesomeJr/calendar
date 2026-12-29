@@ -3,15 +3,14 @@ require_once '../auth.php';
 $userId = requireLogin();
 require_once('../menus/footer.php');
 require_once('../menus/header.php');
-function getAllNotes($year, $userId)
+require_once '../database-connect.php';
+function getAllNotes($connection, $year, $userId)
 {
-    require_once "../database-connect.php";
     $stmt = $connection->prepare("SELECT * FROM `day-notes` WHERE YEAR(CAST(date AS DATE)) = ? AND user_id = ?");
     $stmt->bind_param('ii', $year, $userId);
     $stmt->execute();
     $result = $stmt->get_result();
     $notes = $result->fetch_all(MYSQLI_ASSOC);
-    $connection->close();
     return $notes;
 }
 ;
@@ -157,14 +156,15 @@ function buildCalendar($dataArray)
 }
 
 
-$year = filter_var($_GET['year'] ?? date('Y'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]);
+$year = filter_var($_GET['year'] ?? preferredYear($connection, $userId), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]);
 $month = filter_var($_GET['month'] ?? date('n'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 12]]);
 if ($year === false || $month === false) {
     http_response_code(400);
     exit('Invalid date.');
 }
 $fullMonthName = date("F", strtotime("2023-$month-01"));
-$calendar = createNewArray(getAllNotes($year, $userId), addTitlesToMonth($year, $month));
+$calendar = createNewArray(getAllNotes($connection, $year, $userId), addTitlesToMonth($year, $month));
+$connection->close();
 ?>
 
 
@@ -184,16 +184,14 @@ $calendar = createNewArray(getAllNotes($year, $userId), addTitlesToMonth($year, 
     <link rel="stylesheet" href="/baseStyles.css">
     <link rel="stylesheet" href="styles.css">
 </head>
-<textarea style='display:none' name="saveSquare" id="saveSquare"></textarea>
-
 <body>
-    <?php echo headerPanel($year); ?>
+    <?php echo headerPanel($year, $month); ?>
     <div class="main-container">
         <div class="day-container">
             <?php buildCalendar($calendar); ?>
         </div>
     </div>
-    <?php makeFooter(); ?>
+    <?php makeFooter($year); ?>
 </body>
 
 </html>

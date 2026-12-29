@@ -128,8 +128,8 @@ function generateCalendar2WithBuffer($year, $data)
 }
 
 if (!isset($_GET['year'])) {
-    $year = date("Y");
-    header("Location: ?year=$year");
+    $year = preferredYear($connection, $userId);
+    header("Location: /?year=$year");
     exit;
 }
 $year = filter_var($_GET['year'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]);
@@ -200,7 +200,7 @@ $connection->close();
         </div>
     </div>
     <?php
-    makeFooter();
+    makeFooter($year);
     ?>
 </body>
 

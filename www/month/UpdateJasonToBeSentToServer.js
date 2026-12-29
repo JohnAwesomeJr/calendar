@@ -13,27 +13,59 @@ function createSquareJSON(square) {
     return JSON.stringify(noteData);
 }
 
-// Function to update the saveSquare input
-function updateSaveSquareInput() {
-    const focusedInput = document.querySelector('.note:focus');
-    if (focusedInput) {
-        const square = focusedInput.closest('.square');
-        const saveSquareInput = document.getElementById('saveSquare');
+const pendingNotes = new Map();
+let timer;
+let noteSave = Promise.resolve();
+let notesSaving = false;
 
-        if (square && saveSquareInput) {
-            const squareJSON = createSquareJSON(square);
-            saveSquareInput.value = squareJSON;
-            postData('saveSquare', '/month/uploadToServer.php');
+function flushNotes() {
+    clearTimeout(timer);
+    const savePending = async () => {
+        notesSaving = true;
+        try {
+            while (pendingNotes.size > 0) {
+                const [date, data] = pendingNotes.entries().next().value;
+                await postData(data, '/month/uploadToServer.php');
+                if (pendingNotes.get(date) === data) {
+                    pendingNotes.delete(date);
+                }
+            }
+        } finally {
+            notesSaving = false;
         }
-    }
+    };
+    noteSave = noteSave.then(savePending, savePending);
+    return noteSave;
 }
 
-// Timer to update the input after a 1-second pause
-let timer;
-document.addEventListener('input', () => {
+function showNoteSaveError(error) {
+    console.error('Note save failed:', error);
+    alert('Could not save your notes. Check your connection and sign in again if your session has expired.');
+}
+
+document.addEventListener('input', event => {
+    if (!event.target.matches('.note')) {
+        return;
+    }
+    const square = event.target.closest('.square');
+    pendingNotes.set(square.dataset.date, createSquareJSON(square));
     clearTimeout(timer);
-    timer = setTimeout(updateSaveSquareInput, 100);
+    timer = setTimeout(() => flushNotes().catch(showNoteSaveError), 100);
 });
 
-// Event listener for focusing on different inputs
-document.addEventListener('focus', updateSaveSquareInput, true);
+document.querySelector('.year-picker').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+        await flushNotes();
+        event.target.submit();
+    } catch (error) {
+        showNoteSaveError(error);
+    }
+});
+
+window.addEventListener('beforeunload', event => {
+    if (pendingNotes.size > 0 || notesSaving) {
+        event.preventDefault();
+        event.returnValue = '';
+    }
+});

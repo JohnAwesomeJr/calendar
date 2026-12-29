@@ -1,8 +1,16 @@
-<?php function headerPanel($year){
+<?php function headerPanel($year, $month = null){
+$monthInput = $month === null ? '' : '<input type="hidden" name="month" value="' . (int) $month . '">';
 $html = <<<"HTML"
 <div class="page-menu">
     <img src="/consulting-logo.png" height=30>
     <p style="margin: 0px 20px;"> $year War Map calendar</p>
+    <form class="year-picker" method="post" action="/set-year.php">
+        <input type="hidden" name="csrf" value="%s">
+        $monthInput
+        <label for="calendar-year">Year</label>
+        <input id="calendar-year" name="year" type="number" min="1000" max="9999" step="1" value="$year" required>
+        <button type="submit">Go</button>
+    </form>
     <label class="weekend-toggle">
         <input type="checkbox" id="hide-weekends" checked>
         Hide weekends
@@ -14,5 +22,5 @@ $html = <<<"HTML"
 </div>
 <script src="/weekend-toggle.js" defer></script>
 HTML;
-return sprintf($html, escapeHtml(csrfToken()));
+return sprintf($html, escapeHtml(csrfToken()), escapeHtml(csrfToken()));
 }
