@@ -1,6 +1,6 @@
 <?php
 $dbHostname = "calender_db";
-$dbUsername = "user";
+$dbUsername = getenv('DB_USERNAME') ?: 'user';
 $dbPassword = getenv('DB_PASSWORD') ?: 'test';
 $dbDatabase = getenv('DB_DATABASE') ?: 'myDb';
 

@@ -4,9 +4,11 @@ services:
         build: .
         environment:
             APP_SECURE_COOKIES: ${APP_SECURE_COOKIES:-0}
-            DB_PASSWORD: ${MYSQL_PASSWORD:-test}
+            DB_USERNAME: &db_username 73njf893j
+            DB_DATABASE: &db_database calDB
+            DB_PASSWORD: &db_password iemv8ehjf9
         ports: 
-            - "127.0.0.1:8080:80"
+            - "8085:80"
         volumes:
             - ./www:/var/www/html/
         links:
@@ -16,10 +18,10 @@ services:
             context: .
             dockerfile: Dockerfile-mysql
         environment:
-            MYSQL_DATABASE: myDb
-            MYSQL_USER: user
-            MYSQL_PASSWORD: ${MYSQL_PASSWORD:-test}
-            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-test}
+            MYSQL_DATABASE: *db_database
+            MYSQL_USER: *db_username
+            MYSQL_PASSWORD: *db_password
+            MYSQL_ROOT_PASSWORD: iemv8ehjf9
         volumes:
             - ./dump:/host-machine
             - ./persistent:/var/lib/mysql

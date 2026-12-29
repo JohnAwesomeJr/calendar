@@ -2,11 +2,11 @@
 
 1. Run `docker compose up -d --build`.
 2. For a new, empty database only, import the initial data:
-   `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" mydb < /host-machine/dump.sql'`
+   `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" < /host-machine/dump.sql'`
 3. Before upgrading an existing installation, back up its database. Apply the
    account migration **once**, after the initial data has been imported:
-   `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" mydb' < auth-migration.sql`
-4. Open http://localhost:8080/ and create the first account. It claims the
+   `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < auth-migration.sql`
+4. Open the web service on its configured port and create the first account. It claims the
    existing calendar data; subsequent accounts get their own calendars.
    Create this account before exposing the app to anyone else.
 
@@ -24,7 +24,7 @@ verify email ownership.
 If the account migration was already applied with the old 40-character limit,
 expand the existing column without rerunning the migration:
 
-`docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" mydb -e "ALTER TABLE users MODIFY username VARCHAR(254) NOT NULL;"'`
+`docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "ALTER TABLE users MODIFY username VARCHAR(254) NOT NULL;"'`
 
 ## Calendar views
 
