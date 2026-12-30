@@ -6,7 +6,11 @@
 3. Before upgrading an existing installation, back up its database. Apply the
    account migration **once**, after the initial data has been imported:
    `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < auth-migration.sql`
-4. Open the web service on its configured port and create the first account. It claims the
+4. Apply the color-key year migration **once**:
+   `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < color-keys-year-migration.sql`
+5. Apply the blank color-key labels migration **once**:
+   `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < blank-color-key-labels-migration.sql`
+6. Open the web service on its configured port and create the first account. It claims the
    existing calendar data; subsequent accounts get their own calendars.
    Create this account before exposing the app to anyone else.
 
@@ -18,6 +22,16 @@ For an existing installation that already has the account migration, back up
 the database and apply the year preference migration once:
 
 `docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < year-preference-migration.sql`
+
+Existing installations must also back up the database and apply the color-key
+year migration once, before running the updated application:
+
+`docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < color-keys-year-migration.sql`
+
+After backing up, apply the following migration once. It preserves 2026 and
+2027 color-key labels and clears other years' labels for all accounts:
+
+`docker compose exec -T calender_db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < blank-color-key-labels-migration.sql`
 
 ## Usernames
 
@@ -36,18 +50,32 @@ expand the existing column without rerunning the migration:
 Use the header's **Year** field and **Go** button to change the year. The
 selection is saved to your account and follows you across devices. A new
 account defaults to the current year until a year is selected.
+The current month's bottom tab has a red marker when viewing the current year;
+the tab for the open view has a yellow glow.
 
 The header's **Hide weekends** toggle is on by default in both the monthly and
 yearly views. Turn it off to show Saturday and Sunday again. The preference is
 remembered in this browser. Hiding weekends does not delete their colors or notes.
 
 The header shows the number of visible empty days: uncolored days in the yearly
-view, or days without notes in the monthly view. The count updates as you edit
-and excludes weekends when they are hidden.
+view, or days without notes in the monthly view. When **Show day colors** is
+enabled, colored days are also excluded from the monthly count. The count updates
+as you edit and excludes weekends when they are hidden.
+
+Enable **Gray out past days** to dim dates before today and exclude them from
+the count in either view. Today is based on your device's local date. The
+setting is remembered in this browser and does not change colors or notes.
+
+In a monthly view, enable **Show day colors** to show faint backgrounds matching
+the dashboard's saved date colors. Past-day shading remains visible on top. This
+browser preference does not change the dashboard or affect notes.
 
 On the dashboard, color-key labels and date colors autosave after a short pause.
 The sidebar shows the save status. **Save Changes** remains available to save
 immediately or retry a failed save.
+Color keys are saved separately for each year. New years start with blank
+labels except for the editable **Reset** key. Changes to one year do not alter
+another year's keys.
 
 ## Internet deployment
 

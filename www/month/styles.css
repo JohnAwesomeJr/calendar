@@ -35,6 +35,26 @@
 
 }
 
+.show-day-colors .square[data-day-color]::before,
+.show-day-colors .square.past-day-grayed::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.show-day-colors .square[data-day-color]::before {
+    background-color: var(--day-color);
+    opacity: 0.24;
+}
+
+.show-day-colors .square.past-day-grayed {
+    filter: none;
+}
+
+.show-day-colors .square.past-day-grayed::after {
+    background-color: rgba(96, 96, 96, 0.25);
+}
 
 .weekend {
     background-color: #f7f7f7;
@@ -55,6 +75,7 @@
 
 .dateSquare {
     position: absolute;
+    z-index: 2;
     background-color: inherit;
     top: 0px;
     left: 0px;
@@ -81,6 +102,8 @@
 
 .note-holder {
     /* border: solid yellow 2px; */
+    position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     overflow-y: scroll;

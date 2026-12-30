@@ -8,7 +8,7 @@ checkCsrf($_POST['csrf'] ?? null);
 $year = filter_var($_POST['yearData'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]);
 $data = json_decode($_POST['jsonData'] ?? '', true);
 $colors = json_decode($_POST['colorKeyData'] ?? '', true);
-if ($year === false || $year === null || !is_array($data) || !is_array($colors)) {
+if ($year === false || $year === null || !is_array($data) || !is_array($colors) || count($colors) === 0) {
     requestError(400, 'Invalid calendar data.');
 }
 
@@ -33,8 +33,8 @@ foreach ($colors as $item) {
         requestError(400, 'Invalid color key.');
     }
 }
-array_shift($colors);
-array_unshift($colors, ['background_color' => 'reset', 'text_color' => 'reset', 'text_value' => 'reset']);
+$reset = array_shift($colors);
+array_unshift($colors, ['background_color' => 'reset', 'text_color' => 'reset', 'text_value' => $reset['text_value']]);
 
 require_once 'database-connect.php';
 try {
@@ -47,12 +47,12 @@ try {
         $stmt->bind_param('isss', $userId, $item['date'], $item['backgroundColor'], $item['textColor']);
         $stmt->execute();
     }
-    $stmt = $connection->prepare('DELETE FROM colors WHERE user_id = ?');
-    $stmt->bind_param('i', $userId);
+    $stmt = $connection->prepare('DELETE FROM colors WHERE user_id = ? AND calendar_year = ?');
+    $stmt->bind_param('ii', $userId, $year);
     $stmt->execute();
-    $stmt = $connection->prepare('INSERT INTO colors (user_id, color, text, `text-color`) VALUES (?, ?, ?, ?)');
+    $stmt = $connection->prepare('INSERT INTO colors (user_id, calendar_year, color, text, `text-color`) VALUES (?, ?, ?, ?, ?)');
     foreach ($colors as $item) {
-        $stmt->bind_param('isss', $userId, $item['background_color'], $item['text_value'], $item['text_color']);
+        $stmt->bind_param('iisss', $userId, $year, $item['background_color'], $item['text_value'], $item['text_color']);
         $stmt->execute();
     }
     $connection->commit();

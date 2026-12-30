@@ -20,7 +20,8 @@ function generateColorKeysFromArray($dataArray)
 
         // Build the HTML structure for each item
         $html .= '<div class="color-key" data-color="' . $color . '" data-color-key-id="' . $colorKeyID . '">';
-        $html .= '<div class="color-key-color" style="' . 'background:' . $color . '; color:' . $font_color . ';">' . "" . '</div>';
+        $background = $item['color'] === 'reset' ? 'white' : $color;
+        $html .= '<div class="color-key-color" style="' . 'background:' . $background . '; color:' . $font_color . ';">' . "" . '</div>';
         $html .= '<input class="color-key-text" value="' . $text . '">';
         $html .= '</div>';
     }
@@ -144,11 +145,17 @@ $stmt->bind_param('ii', $year, $userId);
 $stmt->execute();
 $result = $stmt->get_result();
 $data = $result->fetch_all(MYSQLI_ASSOC);
-$stmt = $connection->prepare("SELECT * FROM `colors` WHERE user_id = ? ORDER BY id");
-$stmt->bind_param('i', $userId);
+$stmt = $connection->prepare("SELECT * FROM `colors` WHERE user_id = ? AND calendar_year = ? ORDER BY id");
+$stmt->bind_param('ii', $userId, $year);
 $stmt->execute();
 $result = $stmt->get_result();
 $colors = $result->fetch_all(MYSQLI_ASSOC);
+if (count($colors) === 0) {
+    $stmt = $connection->prepare("SELECT * FROM `colors` WHERE user_id = ? AND calendar_year IS NULL ORDER BY id");
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $colors = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
 $connection->close();
 ?>
 

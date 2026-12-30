@@ -49,6 +49,43 @@ location "/?year=$(date +%Y)"
 request first "$base/?year=2032"
 status 200
 grep -q 'name="year" type="number"' "$dir/body"
+grep -q 'value="Reset"' "$dir/body"
+! grep -q 'value="Vacation"' "$dir/body"
+csrf=$(token)
+
+# Saved years have independent keys, and untouched years have blank labels.
+request first -H 'Accept: application/json' --data-urlencode "csrf=$csrf" \
+    --data-urlencode yearData=2040 \
+    --data-urlencode 'jsonData=[{"date":"2040-02-01","backgroundColor":"red","textColor":"white"}]' \
+    --data-urlencode 'colorKeyData=[{"background_color":"","text_color":"","text_value":"Clear day"},{"background_color":"red","text_color":"white","text_value":"Holiday 2040"}]' \
+    "$base/update-cal.php"
+status 200
+grep -q '"ok":true' "$dir/body"
+request first "$base/?year=2041"
+grep -q 'value="Reset"' "$dir/body"
+! grep -q 'value="Holiday 2040"' "$dir/body"
+csrf=$(token)
+request first -H 'Accept: application/json' --data-urlencode "csrf=$csrf" \
+    --data-urlencode yearData=2041 --data-urlencode 'jsonData=[]' \
+    --data-urlencode 'colorKeyData=[{"background_color":"","text_color":"","text_value":"reset"},{"background_color":"red","text_color":"white","text_value":"Work 2041"}]' \
+    "$base/update-cal.php"
+status 200
+request first "$base/?year=2040"
+grep -q 'value="Holiday 2040"' "$dir/body"
+! grep -q 'id="show-month-colors"' "$dir/body"
+grep -q 'data-color="reset"' "$dir/body"
+grep -q 'value="Clear day"' "$dir/body"
+grep -q 'data-day-id="2040-02-01" style="background-color: red;color: white;"' "$dir/body"
+! grep -q 'value="Work 2041"' "$dir/body"
+request first "$base/?year=2041"
+grep -q 'value="Work 2041"' "$dir/body"
+request first "$base/?year=2042"
+grep -q 'value="Reset"' "$dir/body"
+! grep -q 'value="Vacation"' "$dir/body"
+request first "$base/?year=2026"
+grep -q 'value="Vacation"' "$dir/body"
+request first "$base/?year=2027"
+grep -q 'value="Vacation"' "$dir/body"
 csrf=$(token)
 request first --data-urlencode "csrf=$csrf" --data-urlencode year=2040 "$base/set-year.php"
 status 303
@@ -61,6 +98,9 @@ request first "$base/month/?month=2"
 status 200
 grep -q 'February 2040 War Map' "$dir/body"
 grep -q '/?year=2040' "$dir/body"
+grep -q 'id="show-month-colors"' "$dir/body"
+grep -q 'data-date="2040-02-01"[^>]*data-day-color="red"' "$dir/body"
+! grep -q 'data-date="2040-02-02"[^>]*data-day-color=' "$dir/body"
 csrf=$(token)
 request first -H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" \
     --data '{"input":"[{\"date\":\"2040-02-01\",\"note\":\"Test note\"}]"}' \
@@ -91,6 +131,12 @@ request first "$base/"
 location '/?year=2052'
 
 signup second year_test_second
+request second "$base/?year=2040"
+grep -q 'value="Reset"' "$dir/body"
+! grep -q 'value="Vacation"' "$dir/body"
+! grep -q 'value="Holiday 2040"' "$dir/body"
+request second "$base/month/?year=2040&month=2"
+! grep -q 'data-date="2040-02-01"[^>]*data-day-color=' "$dir/body"
 request second "$base/"
 location "/?year=$(date +%Y)"
 request second "$base/?year=2030"

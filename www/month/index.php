@@ -13,6 +13,19 @@ function getAllNotes($connection, $year, $userId)
     $notes = $result->fetch_all(MYSQLI_ASSOC);
     return $notes;
 }
+function getMonthDayColors($connection, $year, $month, $userId)
+{
+    $stmt = $connection->prepare('SELECT date, color FROM days WHERE YEAR(date) = ? AND MONTH(date) = ? AND user_id = ? ORDER BY id');
+    $stmt->bind_param('iii', $year, $month, $userId);
+    $stmt->execute();
+    $colors = [];
+    foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $day) {
+        if (!array_key_exists($day['date'], $colors)) {
+            $colors[$day['date']] = $day['color'];
+        }
+    }
+    return $colors;
+}
 ;
 function generateMonthDates($year, $month)
 {
@@ -89,7 +102,7 @@ function createNewArray($notes, $calendar)
 
     return $newArray;
 }
-function buildCalendar($dataArray)
+function buildCalendar($dataArray, $dayColors)
 {
     $uniqueIdentafier = 0;
     foreach ($dataArray as $square) {
@@ -105,30 +118,19 @@ function buildCalendar($dataArray)
             $currentDateTime = new DateTime(date("Y-m-d"));
             $date = new DateTime($square['date']);
             $dayOfWeek = (int) $date->format('w');
+            $classes = ['square'];
             if ($date < $currentDateTime) {
-                // The target date has already passed
-                if ($dayOfWeek === 0 || $dayOfWeek === 6) {
-                    echo '<div class="square datepassed weekend" data-date="' . $square['date'] . '" data-uniqueIdentafier="' . $uniqueIdentafier . '">';
-                } else{
-                    echo '<div class="square datepassed" data-date="' . $square['date'] . '" data-uniqueIdentafier="' . $uniqueIdentafier . '">';
-                }
-            } else {
-                // The target date is in the future
-                // Check if it's a weekend (Saturday or Sunday)
-                if ($dayOfWeek === 0 || $dayOfWeek === 6) {
-                    if ($currentDateTime == $date) {
-                        echo '<div class="square weekend today" data-date="' . $square['date'] . '" data-uniqueIdentafier="' . $uniqueIdentafier . '">';
-                    } else {
-                        echo '<div class="square weekend" data-date="' . $square['date'] . '" data-uniqueIdentafier="' . $uniqueIdentafier . '">';
-                    }
-                } else {
-                    if ($currentDateTime == $date) {
-                        echo '<div class="square today" data-date="' . $square['date'] . '" data-uniqueIdentafier="' . $uniqueIdentafier . '">';
-                    } else {
-                        echo '<div class="square" data-date="' . $square['date'] . '" data-uniqueIdentafier="' . $uniqueIdentafier . '">';
-                    }
-                }
+                $classes[] = 'datepassed';
             }
+            if ($dayOfWeek === 0 || $dayOfWeek === 6) {
+                $classes[] = 'weekend';
+            }
+            if ($currentDateTime == $date) {
+                $classes[] = 'today';
+            }
+            $color = $dayColors[$square['date']] ?? '';
+            $colorAttribute = $color === '' ? '' : ' data-day-color="' . escapeHtml($color) . '"';
+            echo '<div class="' . implode(' ', $classes) . '" data-date="' . $square['date'] . '" data-uniqueIdentafier="' . $uniqueIdentafier . '"' . $colorAttribute . '>';
 
             $date = strtotime($square['date']); // Convert the string to a timestamp
             $day = date("d", $date); // Format the timestamp to extract the day
@@ -164,6 +166,7 @@ if ($year === false || $month === false) {
 }
 $fullMonthName = date("F", strtotime("2023-$month-01"));
 $calendar = createNewArray(getAllNotes($connection, $year, $userId), addTitlesToMonth($year, $month));
+$dayColors = getMonthDayColors($connection, $year, $month, $userId);
 $connection->close();
 ?>
 
@@ -188,10 +191,10 @@ $connection->close();
     <?php echo headerPanel($year, $month); ?>
     <div class="main-container">
         <div class="day-container">
-            <?php buildCalendar($calendar); ?>
+            <?php buildCalendar($calendar, $dayColors); ?>
         </div>
     </div>
-    <?php makeFooter($year); ?>
+    <?php makeFooter($year, $month); ?>
 </body>
 
 </html>
@@ -201,4 +204,5 @@ $connection->close();
 <script src="UpdateJasonToBeSentToServer.js"></script>
 <script src="hideDates.js"></script>
 <script src="hideScrollBars.js"></script>
+<script src="month-colors.js"></script>
 

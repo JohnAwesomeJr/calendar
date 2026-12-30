@@ -1,5 +1,6 @@
 <?php function headerPanel($year, $month = null){
 $monthInput = $month === null ? '' : '<input type="hidden" name="month" value="' . (int) $month . '">';
+$monthColorToggle = $month === null ? '' : '<label class="month-colors-toggle"><input type="checkbox" id="show-month-colors"> Show day colors</label>';
 $html = <<<"HTML"
 <div class="page-menu">
     <img src="/consulting-logo.png" height=30>
@@ -15,6 +16,11 @@ $html = <<<"HTML"
         <input type="checkbox" id="hide-weekends" checked>
         Hide weekends
     </label>
+    <label class="past-days-toggle">
+        <input type="checkbox" id="gray-past-days">
+        Gray out past days
+    </label>
+    $monthColorToggle
     <span id="empty-day-count">Empty days: &mdash;</span>
     <form method="post" action="/logout.php" style="margin-left:auto;pointer-events:auto;">
         <input type="hidden" name="csrf" value="%s">

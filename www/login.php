@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->execute();
             } else {
                 $defaultColors = [
-                    ['reset', 'reset', 'reset'], ['red', 'Vacation', 'white'],
+                    ['reset', 'Reset', 'reset'], ['red', '', 'white'],
                     ['rgb(255, 255, 0)', '', 'black'], ['rgb(74, 133, 232)', '', 'white'],
                     ['rgb(255, 229, 152)', '', 'black'], ['rgb(240, 194, 49)', '', 'black'],
                     ['rgb(0, 255, 255)', '', 'black'], ['#4b85e8', '', 'white'],

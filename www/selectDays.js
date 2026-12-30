@@ -104,7 +104,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const colorKeys = document.querySelectorAll('.color-key');
 
     colorKeys.forEach(function (key) {
-        key.addEventListener('click', function () {
+        key.addEventListener('click', function (event) {
+            if (event.target.matches('.color-key-text')) {
+                return;
+            }
             const dataColor = key.getAttribute('data-color');
             const colorKeyStyles = window.getComputedStyle(key.querySelector(
                 '.color-key-color'));
